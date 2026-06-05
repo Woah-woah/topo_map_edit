@@ -1,0 +1,12 @@
+<library path="topology_map_editor">
+  <class name="topology_map_editor/TopologyEditorPanel"
+         type="topology_map_editor::TopologyEditorPanel"
+         base_class_type="rviz_common::Panel">
+    <description>Panel for opening map/topology YAML files and saving topology maps.</description>
+  </class>
+  <class name="topology_map_editor/TopologyEditorTool"
+         type="topology_map_editor::TopologyEditorTool"
+         base_class_type="rviz_common::Tool">
+    <description>Tool for drawing topology regions and portal connectors in RViz.</description>
+  </class>
+</library>
