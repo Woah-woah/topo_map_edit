@@ -51,61 +51,71 @@ void TopologyEditorPanel::onInitialize()
 void TopologyEditorPanel::setupUi()
 {
   auto * main = new QVBoxLayout(this);
+  setStyleSheet(
+    "QWidget { color: #111827; font-size: 13px; }"
+    "QGroupBox { font-weight: 700; font-size: 14px; color: #0f172a; margin-top: 10px; }"
+    "QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px 0 4px; }"
+    "QLabel { color: #111827; }"
+    "QLineEdit { min-height: 30px; padding: 4px 8px; border: 1px solid #94a3b8; border-radius: 4px; background: #ffffff; }"
+    "QPushButton { min-height: 32px; padding: 4px 10px; font-weight: 600; }"
+  );
 
-  auto * title = new QLabel("Topology Map Editor (C++ / RViz)");
-  title->setStyleSheet("font-weight: bold; font-size: 14px;");
+  auto * title = new QLabel("拓扑地图编辑器（C++ / RViz）");
+  title->setStyleSheet("font-weight: 800; font-size: 18px; color: #0f172a; letter-spacing: 0.5px;");
   main->addWidget(title);
 
-  auto * map_group = new QGroupBox("Map");
+  auto * map_group = new QGroupBox("地图");
   auto * map_layout = new QHBoxLayout(map_group);
   map_path_edit_ = new QLineEdit();
   map_path_edit_->setPlaceholderText("map.yaml");
-  auto * open_map_btn = new QPushButton("Open Map...");
+  auto * open_map_btn = new QPushButton("打开地图...");
   map_layout->addWidget(map_path_edit_);
   map_layout->addWidget(open_map_btn);
   main->addWidget(map_group);
 
-  auto * topo_group = new QGroupBox("Topology YAML");
+  auto * topo_group = new QGroupBox("拓扑 YAML");
   auto * topo_layout = new QVBoxLayout(topo_group);
   auto * topo_row = new QHBoxLayout();
   topology_path_edit_ = new QLineEdit();
   topology_path_edit_->setPlaceholderText("topology.yaml");
-  auto * open_topo_btn = new QPushButton("Open...");
+  auto * open_topo_btn = new QPushButton("打开...");
   topo_row->addWidget(topology_path_edit_);
   topo_row->addWidget(open_topo_btn);
   topo_layout->addLayout(topo_row);
   auto * save_row = new QHBoxLayout();
-  auto * save_btn = new QPushButton("Save");
-  auto * save_as_btn = new QPushButton("Save As...");
+  auto * save_btn = new QPushButton("保存");
+  auto * save_as_btn = new QPushButton("另存为...");
   save_row->addWidget(save_btn);
   save_row->addWidget(save_as_btn);
   topo_layout->addLayout(save_row);
   main->addWidget(topo_group);
 
-  auto * mode_group = new QGroupBox("Edit Mode");
+  auto * mode_group = new QGroupBox("编辑模式");
   auto * mode_layout = new QHBoxLayout(mode_group);
-  select_btn_ = new QPushButton("Select");
-  region_btn_ = new QPushButton("Draw Region");
-  connector_btn_ = new QPushButton("Draw Portal");
+  select_btn_ = new QPushButton("选择");
+  region_btn_ = new QPushButton("绘制区域");
+  connector_btn_ = new QPushButton("绘制连接门");
   mode_layout->addWidget(select_btn_);
   mode_layout->addWidget(region_btn_);
   mode_layout->addWidget(connector_btn_);
   main->addWidget(mode_group);
 
-  auto * action_group = new QGroupBox("Actions");
+  auto * action_group = new QGroupBox("操作");
   auto * action_layout = new QHBoxLayout(action_group);
-  auto * finish_btn = new QPushButton("Finish Region");
-  auto * undo_btn = new QPushButton("Undo Ctrl+Z");
-  auto * cancel_btn = new QPushButton("Cancel Esc");
-  auto * clear_btn = new QPushButton("Clear");
+  auto * finish_btn = new QPushButton("完成区域");
+  auto * undo_btn = new QPushButton("撤销 Ctrl+Z");
+  auto * cancel_btn = new QPushButton("取消 Esc");
+  auto * clear_btn = new QPushButton("清空");
   action_layout->addWidget(finish_btn);
   action_layout->addWidget(undo_btn);
   action_layout->addWidget(cancel_btn);
   action_layout->addWidget(clear_btn);
   main->addWidget(action_group);
 
-  counts_label_ = new QLabel("Regions: 0 | Connectors: 0");
-  status_label_ = new QLabel("Not bound. Add/select Tool: topology_map_editor/TopologyEditorTool first.");
+  counts_label_ = new QLabel("区域：0 | 连接门：0");
+  status_label_ = new QLabel("尚未绑定工具，请先在 RViz 中添加或选中 topology_map_editor/TopologyEditorTool。");
+  counts_label_->setStyleSheet("font-size: 14px; font-weight: 700; color: #0f172a;");
+  status_label_->setStyleSheet("font-size: 14px; font-weight: 600; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 8px 10px;");
   status_label_->setWordWrap(true);
   main->addWidget(counts_label_);
   main->addWidget(status_label_);
@@ -165,18 +175,18 @@ void TopologyEditorPanel::bindToolIfAvailable()
   connect(tool_, SIGNAL(connectorPortalDrawn(geometry_msgs::msg::Point,geometry_msgs::msg::Point)),
     this, SLOT(onConnectorPortalDrawn(geometry_msgs::msg::Point,geometry_msgs::msg::Point)), Qt::UniqueConnection);
   connect(tool_, SIGNAL(statusText(QString)), this, SLOT(setStatusText(QString)), Qt::UniqueConnection);
-  status_label_->setText("Bound to Topology Editor Tool.");
+  status_label_->setText("已绑定到拓扑编辑工具。");
   updateCounts();
 }
 
 void TopologyEditorPanel::openMapYaml()
 {
-  const QString file = QFileDialog::getOpenFileName(this, "Open Nav2 map.yaml", QString(), "YAML (*.yaml *.yml)");
+  const QString file = QFileDialog::getOpenFileName(this, "打开 Nav2 map.yaml", QString(), "YAML (*.yaml *.yml)");
   if (file.isEmpty()) {return;}
   if (loadMapYamlFile(file)) {
     current_map_yaml_ = file;
     map_path_edit_->setText(file);
-    status_label_->setText("Loaded and published map: " + file);
+      status_label_->setText("已加载并发布地图：" + file);
   }
 }
 
@@ -195,13 +205,13 @@ bool TopologyEditorPanel::loadMapYamlFile(const QString & yaml_file)
   try {
     const YAML::Node map_yaml = YAML::LoadFile(yaml_file.toStdString());
     if (!map_yaml["image"] || !map_yaml["resolution"] || !map_yaml["origin"]) {
-      QMessageBox::warning(this, "Map error", "map.yaml needs image/resolution/origin.");
+        QMessageBox::warning(this, "地图错误", "map.yaml 需要包含 image、resolution 和 origin 字段。");
       return false;
     }
     const QString image = relativeOrAbsoluteImagePath(yaml_file, QString::fromStdString(map_yaml["image"].as<std::string>()));
     return publishMapFromImage(image, map_yaml);
   } catch (const std::exception & e) {
-    QMessageBox::warning(this, "Map error", e.what());
+    QMessageBox::warning(this, "地图错误", e.what());
     return false;
   }
 }
@@ -210,7 +220,7 @@ bool TopologyEditorPanel::publishMapFromImage(const QString & image_file, const 
 {
   QImage image(image_file);
   if (image.isNull()) {
-    QMessageBox::warning(this, "Map error", "Failed to load image: " + image_file);
+    QMessageBox::warning(this, "地图错误", "加载图片失败：" + image_file);
     return false;
   }
   image = image.convertToFormat(QImage::Format_Grayscale8);
@@ -260,12 +270,12 @@ bool TopologyEditorPanel::publishMapFromImage(const QString & image_file, const 
 
 void TopologyEditorPanel::openTopologyYaml()
 {
-  const QString file = QFileDialog::getOpenFileName(this, "Open topology.yaml", QString(), "YAML (*.yaml *.yml)");
+  const QString file = QFileDialog::getOpenFileName(this, "打开 topology.yaml", QString(), "YAML (*.yaml *.yml)");
   if (file.isEmpty()) {return;}
   if (loadTopologyFile(file)) {
     current_topology_yaml_ = file;
     topology_path_edit_->setText(file);
-    status_label_->setText("Loaded topology: " + file);
+      status_label_->setText("已加载拓扑文件：" + file);
   }
 }
 
@@ -273,7 +283,7 @@ bool TopologyEditorPanel::loadTopologyFile(const QString & yaml_file)
 {
   if (!tool_) {bindToolIfAvailable();}
   if (!tool_) {
-    QMessageBox::warning(this, "Tool error", "Open/activate Topology Editor Tool first.");
+    QMessageBox::warning(this, "工具错误", "请先打开并激活 TopologyEditorTool。");
     return false;
   }
   try {
@@ -325,7 +335,7 @@ bool TopologyEditorPanel::loadTopologyFile(const QString & yaml_file)
     tool_->setTopology(regions, connectors);
     return true;
   } catch (const std::exception & e) {
-    QMessageBox::warning(this, "Topology error", e.what());
+    QMessageBox::warning(this, "拓扑错误", e.what());
     return false;
   }
 }
@@ -339,18 +349,18 @@ void TopologyEditorPanel::saveTopologyYaml()
   }
   if (saveTopologyFile(file)) {
     current_topology_yaml_ = file;
-    status_label_->setText("Saved topology: " + file);
+      status_label_->setText("已保存拓扑文件：" + file);
   }
 }
 
 void TopologyEditorPanel::saveTopologyYamlAs()
 {
-  const QString file = QFileDialog::getSaveFileName(this, "Save topology.yaml", topology_path_edit_->text(), "YAML (*.yaml *.yml)");
+  const QString file = QFileDialog::getSaveFileName(this, "保存 topology.yaml", topology_path_edit_->text(), "YAML (*.yaml *.yml)");
   if (file.isEmpty()) {return;}
   topology_path_edit_->setText(file);
   if (saveTopologyFile(file)) {
     current_topology_yaml_ = file;
-    status_label_->setText("Saved topology: " + file);
+      status_label_->setText("已保存拓扑文件：" + file);
   }
 }
 
@@ -358,7 +368,7 @@ bool TopologyEditorPanel::saveTopologyFile(const QString & yaml_file)
 {
   if (!tool_) {bindToolIfAvailable();}
   if (!tool_) {
-    QMessageBox::warning(this, "Tool error", "Open/activate Topology Editor Tool first.");
+    QMessageBox::warning(this, "工具错误", "请先打开并激活 TopologyEditorTool。");
     return false;
   }
   try {
@@ -400,7 +410,7 @@ bool TopologyEditorPanel::saveTopologyFile(const QString & yaml_file)
     savePreviewPng(yaml_file);
     return true;
   } catch (const std::exception & e) {
-    QMessageBox::warning(this, "Save error", e.what());
+    QMessageBox::warning(this, "保存错误", e.what());
     return false;
   }
 }
@@ -447,57 +457,57 @@ void TopologyEditorPanel::drawRegionMode()
 {
   if (!tool_) {bindToolIfAvailable();}
   if (!tool_) {
-    status_label_->setText("Tool not bound. Add/select Tools -> topology_map_editor/TopologyEditorTool first.");
+    status_label_->setText("工具尚未绑定，请先在 Tools 中添加或选中 topology_map_editor/TopologyEditorTool。");
     return;
   }
   tool_->setMode(TopologyEditorTool::EditMode::DrawRegion);
-  status_label_->setText("Draw Region mode. Make sure TopologyEditorTool is selected in RViz toolbar, then left-click map vertices.");
+  status_label_->setText("当前为绘制区域模式，请确保 RViz 工具栏已选中 TopologyEditorTool，然后左键点击地图添加顶点。");
 }
 
 void TopologyEditorPanel::drawConnectorMode()
 {
   if (!tool_) {bindToolIfAvailable();}
   if (!tool_) {
-    status_label_->setText("Tool not bound. Add/select Tools -> topology_map_editor/TopologyEditorTool first.");
+    status_label_->setText("工具尚未绑定，请先在 Tools 中添加或选中 topology_map_editor/TopologyEditorTool。");
     return;
   }
   tool_->setMode(TopologyEditorTool::EditMode::DrawConnector);
-  status_label_->setText("Draw Portal mode. Make sure TopologyEditorTool is selected in RViz toolbar, then click portal start/end.");
+  status_label_->setText("当前为绘制连接门模式，请确保 RViz 工具栏已选中 TopologyEditorTool，然后依次点击起点和终点。");
 }
 
 void TopologyEditorPanel::selectMode()
 {
   if (!tool_) {bindToolIfAvailable();}
   if (!tool_) {
-    status_label_->setText("Tool not bound. Add/select Tools -> topology_map_editor/TopologyEditorTool first.");
+    status_label_->setText("工具尚未绑定，请先在 Tools 中添加或选中 topology_map_editor/TopologyEditorTool。");
     return;
   }
   tool_->setMode(TopologyEditorTool::EditMode::Select);
-  status_label_->setText("Select mode. Make sure TopologyEditorTool is selected in RViz toolbar.");
+  status_label_->setText("当前为选择模式，请确保 RViz 工具栏已选中 TopologyEditorTool。先选中对象，再点击顶点可拖动。");
 }
 
 void TopologyEditorPanel::finishRegion()
 {
   if (!tool_) {bindToolIfAvailable();}
-  if (tool_) {tool_->finishRegion();} else {status_label_->setText("Tool not bound; cannot finish region.");}
+  if (tool_) {tool_->finishRegion();} else {status_label_->setText("工具尚未绑定，无法完成区域绘制。");}
 }
 
 void TopologyEditorPanel::undo()
 {
   if (!tool_) {bindToolIfAvailable();}
-  if (tool_) {tool_->undo();} else {status_label_->setText("Tool not bound; cannot undo.");}
+  if (tool_) {tool_->undo();} else {status_label_->setText("工具尚未绑定，无法撤销。");}
 }
 
 void TopologyEditorPanel::cancel()
 {
   if (!tool_) {bindToolIfAvailable();}
-  if (tool_) {tool_->cancelCurrent();} else {status_label_->setText("Tool not bound; cannot cancel.");}
+  if (tool_) {tool_->cancelCurrent();} else {status_label_->setText("工具尚未绑定，无法取消当前操作。");}
 }
 
 void TopologyEditorPanel::clearAll()
 {
   if (!tool_) {return;}
-  if (QMessageBox::question(this, "Clear topology", "Clear all regions and connectors?") == QMessageBox::Yes) {
+  if (QMessageBox::question(this, "清空拓扑", "确定要清空所有区域和连接门吗？") == QMessageBox::Yes) {
     tool_->clearAll();
   }
 }
@@ -510,10 +520,10 @@ void TopologyEditorPanel::onTopologyChanged()
 void TopologyEditorPanel::updateCounts()
 {
   if (!tool_) {
-    counts_label_->setText("Regions: 0 | Connectors: 0");
+    counts_label_->setText("区域：0 | 连接门：0");
     return;
   }
-  counts_label_->setText(QString("Regions: %1 | Connectors: %2")
+  counts_label_->setText(QString("区域：%1 | 连接门：%2")
     .arg(tool_->regions().size())
     .arg(tool_->connectors().size()));
 }
@@ -522,43 +532,83 @@ void TopologyEditorPanel::onConnectorPortalDrawn(geometry_msgs::msg::Point start
 {
   if (!tool_) {return;}
   QDialog dialog(this);
-  dialog.setWindowTitle("New Connector / Portal");
+  dialog.setWindowTitle("新建连接门");
   auto * layout = new QFormLayout(&dialog);
+
+  const std::string auto_from = tool_->regionIdAtPoint(start);
+  const std::string auto_to = tool_->regionIdAtPoint(end);
 
   auto * id_edit = new QLineEdit(QString("C%1").arg(tool_->connectors().size() + 1));
   auto * from_box = new QComboBox();
   auto * to_box = new QComboBox();
+  from_box->addItem("未选择", "");
+  to_box->addItem("未选择", "");
+  int from_index = -1;
+  int to_index = -1;
   for (const auto & r : tool_->regions()) {
-    from_box->addItem(QString::fromStdString(r.id));
-    to_box->addItem(QString::fromStdString(r.id));
+    from_box->addItem(QString::fromStdString(r.id), QString::fromStdString(r.id));
+    to_box->addItem(QString::fromStdString(r.id), QString::fromStdString(r.id));
+    if (r.id == auto_from) {
+      from_index = from_box->count() - 1;
+    }
+    if (r.id == auto_to) {
+      to_index = to_box->count() - 1;
+    }
+  }
+  if (from_index >= 0) {
+    from_box->setCurrentIndex(from_index);
+  } else {
+    from_box->setCurrentIndex(0);
+  }
+  if (to_index >= 0) {
+    to_box->setCurrentIndex(to_index);
+  } else {
+    to_box->setCurrentIndex(0);
   }
   auto * mode_box = new QComboBox();
-  mode_box->addItem("two_way");
-  mode_box->addItem("one_way");
+  mode_box->addItem("双向", "two_way");
+  mode_box->addItem("单向", "one_way");
   auto * cost_spin = new QDoubleSpinBox();
   cost_spin->setRange(0.001, 100000.0);
   cost_spin->setDecimals(3);
   cost_spin->setValue(1.0);
+  auto * inferred_label = new QLabel(
+    QString("自动识别：起点区域 = %1，终点区域 = %2")
+      .arg(auto_from.empty() ? "未识别" : QString::fromStdString(auto_from))
+      .arg(auto_to.empty() ? "未识别" : QString::fromStdString(auto_to)));
+  inferred_label->setWordWrap(true);
+  inferred_label->setStyleSheet("color: #1d4ed8; font-weight: 600;");
 
-  layout->addRow("id", id_edit);
-  layout->addRow("from", from_box);
-  layout->addRow("to", to_box);
-  layout->addRow("mode", mode_box);
-  layout->addRow("cost", cost_spin);
+  layout->addRow("编号", id_edit);
+  layout->addRow("起始区域", from_box);
+  layout->addRow("目标区域", to_box);
+  layout->addRow("通行模式", mode_box);
+  layout->addRow("代价", cost_spin);
+  layout->addRow("自动判断", inferred_label);
   auto * buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
   layout->addRow(buttons);
-  connect(buttons, SIGNAL(accepted()), &dialog, SLOT(accept()));
   connect(buttons, SIGNAL(rejected()), &dialog, SLOT(reject()));
+  connect(buttons->button(QDialogButtonBox::Ok), &QPushButton::clicked, this, [
+    &dialog, from_box, to_box, inferred_label, this]() {
+      if (from_box->currentData().toString().isEmpty() || to_box->currentData().toString().isEmpty()) {
+        const QString warning = "连接门的起始区域或目标区域未识别，请先手动选择后再确认。";
+        inferred_label->setText(warning);
+        inferred_label->setStyleSheet("color: #b91c1c; font-weight: 700;");
+        status_label_->setText(warning);
+        return;
+      }
+      dialog.accept();
+    });
 
   if (dialog.exec() != QDialog::Accepted) {
-    status_label_->setText("Connector creation cancelled.");
+    status_label_->setText("已取消创建连接门。");
     return;
   }
   Connector c;
   c.id = id_edit->text().trimmed().toStdString();
-  c.from = from_box->currentText().toStdString();
-  c.to = to_box->currentText().toStdString();
-  c.mode = mode_box->currentText().toStdString();
+  c.from = from_box->currentData().toString().toStdString();
+  c.to = to_box->currentData().toString().toStdString();
+  c.mode = mode_box->currentData().toString().toStdString();
   c.cost = cost_spin->value();
   c.portal_start = start;
   c.portal_end = end;

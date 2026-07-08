@@ -56,6 +56,7 @@ public:
   void addConnector(const Connector & connector);
   void deleteLast();
   void refreshMarkers();
+  std::string regionIdAtPoint(const geometry_msgs::msg::Point & p) const;
 
 Q_SIGNALS:
   void topologyChanged();
@@ -65,6 +66,7 @@ Q_SIGNALS:
 
 private:
   enum class ActionType { Region, Connector };
+  enum class DragTarget { None, RegionVertex, ConnectorEndpoint };
 
   bool getMousePoint(rviz_common::ViewportMouseEvent & event, geometry_msgs::msg::Point & out) const;
   std::string nextRegionId() const;
@@ -73,6 +75,8 @@ private:
   bool pointInPolygon(const std::vector<geometry_msgs::msg::Point> & polygon, const geometry_msgs::msg::Point & p) const;
   int nearestRegionIndex(const geometry_msgs::msg::Point & p) const;
   int nearestConnectorIndex(const geometry_msgs::msg::Point & p) const;
+  int nearestRegionVertexIndex(int region_index, const geometry_msgs::msg::Point & p, double max_distance) const;
+  int nearestConnectorEndpointIndex(int connector_index, const geometry_msgs::msg::Point & p, double max_distance) const;
   double distanceToSegment(
     const geometry_msgs::msg::Point & p,
     const geometry_msgs::msg::Point & a,
@@ -88,6 +92,10 @@ private:
   geometry_msgs::msg::Point applySnap(
     const geometry_msgs::msg::Point & raw,
     std::string * snap_type = nullptr) const;
+  void clearVertexSelection();
+  bool beginVertexDrag(const geometry_msgs::msg::Point & p);
+  void updateDraggedVertex(const geometry_msgs::msg::Point & p);
+  QString selectedTargetDescription() const;
 
   visualization_msgs::msg::Marker makeBaseMarker(const std::string & ns, int id, int type) const;
   void appendRegionMarkers(visualization_msgs::msg::MarkerArray & array, const Region & region, int & id) const;
@@ -104,9 +112,16 @@ private:
 
   int selected_region_{-1};
   int selected_connector_{-1};
+  int selected_region_vertex_{-1};
+  int selected_connector_endpoint_{-1};
+  DragTarget drag_target_{DragTarget::None};
+  bool dragging_vertex_{false};
+  bool drag_moved_{false};
+  geometry_msgs::msg::Point drag_original_point_{};
 
   bool snap_enabled_{true};
-  double snap_distance_{0.05};
+  double snap_distance_{0.12};
+  double vertex_pick_distance_{0.15};
 
   rclcpp::Node::SharedPtr node_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
