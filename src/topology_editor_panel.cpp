@@ -10,6 +10,8 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QSettings>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -21,16 +23,18 @@
 #include <QShortcut>
 #include <QSpinBox>
 #include <QString>
+#include <QDockWidget>
 
 #include <pluginlib/class_list_macros.hpp>
 #include <yaml-cpp/yaml.h>
 
 namespace topology_map_editor
 {
+  QPointer<TopologyEditorPanel> g_topology_editor_panel;
 
-TopologyEditorPanel::TopologyEditorPanel(QWidget * parent)
-: rviz_common::Panel(parent)
+TopologyEditorPanel::TopologyEditorPanel(QWidget * parent) : rviz_common::Panel(parent)
 {
+  g_topology_editor_panel = this;
   setupUi();
 }
 
@@ -181,9 +185,12 @@ void TopologyEditorPanel::bindToolIfAvailable()
 
 void TopologyEditorPanel::openMapYaml()
 {
-  const QString file = QFileDialog::getOpenFileName(this, "打开 Nav2 map.yaml", QString(), "YAML (*.yaml *.yml)");
+  QSettings settings("topology_map_editor", "file_dialogs");
+  const QString file = QFileDialog::getOpenFileName(
+    this, "打开 Nav2 map.yaml", settings.value("map_yaml").toString(), "YAML (*.yaml *.yml)");
   if (file.isEmpty()) {return;}
   if (loadMapYamlFile(file)) {
+    settings.setValue("map_yaml", QFileInfo(file).absoluteFilePath());
     current_map_yaml_ = file;
     map_path_edit_->setText(file);
       status_label_->setText("已加载并发布地图：" + file);
@@ -270,9 +277,12 @@ bool TopologyEditorPanel::publishMapFromImage(const QString & image_file, const 
 
 void TopologyEditorPanel::openTopologyYaml()
 {
-  const QString file = QFileDialog::getOpenFileName(this, "打开 topology.yaml", QString(), "YAML (*.yaml *.yml)");
+  QSettings settings("topology_map_editor", "file_dialogs");
+  const QString file = QFileDialog::getOpenFileName(
+    this, "打开 topology.yaml", settings.value("topology_yaml").toString(), "YAML (*.yaml *.yml)");
   if (file.isEmpty()) {return;}
   if (loadTopologyFile(file)) {
+    settings.setValue("topology_yaml", QFileInfo(file).absoluteFilePath());
     current_topology_yaml_ = file;
     topology_path_edit_->setText(file);
       status_label_->setText("已加载拓扑文件：" + file);
@@ -620,6 +630,22 @@ void TopologyEditorPanel::setStatusText(QString text)
   status_label_->setText(text);
 }
 
+void TopologyEditorPanel::raiseDock()
+{
+  QWidget * p = this;
+
+  while (p) {
+    auto * dock = qobject_cast<QDockWidget *>(p);
+
+    if (dock) {
+      dock->show();
+      dock->raise();
+      return;
+    }
+
+    p = p->parentWidget();
+  }
+}
 }  // namespace topology_map_editor
 
 PLUGINLIB_EXPORT_CLASS(topology_map_editor::TopologyEditorPanel, rviz_common::Panel)

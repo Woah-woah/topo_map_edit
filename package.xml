@@ -4,7 +4,7 @@
   <version>0.2.0</version>
   <description>RViz C++ topology map editor for Region + Portal Connector topology.yaml.</description>
   <maintainer email="user@example.com">origin_nav</maintainer>
-  <license>MIT</license>
+  <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 

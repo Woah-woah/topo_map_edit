@@ -1,4 +1,6 @@
 #include "topology_map_editor/topology_editor_tool.hpp"
+#include "topology_map_editor/terrain_editor_panel.hpp"
+#include "topology_map_editor/topology_editor_panel.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -9,6 +11,7 @@
 #include <QEvent>
 #include <QKeyEvent>
 #include <rviz_common/render_panel.hpp>
+#include <rviz_common/view_controller.hpp>
 #include <OgreVector3.h>
 #include <pluginlib/class_list_macros.hpp>
 #include <visualization_msgs/msg/marker.hpp>
@@ -233,7 +236,7 @@ RegionColor colorForRegionId(const std::string & id)
   return hsvToRgb(hue, 0.65f, 0.92f);
 }
 
-}  // namespace
+}  // 匿名命名空间
 
 TopologyEditorTool * g_topology_editor_tool = nullptr;
 
@@ -279,6 +282,9 @@ void TopologyEditorTool::onInitialize()
 
 void TopologyEditorTool::activate()
 {
+  if (g_topology_editor_panel) {
+    g_topology_editor_panel->raiseDock();
+  }
   emit statusText("拓扑编辑工具已激活。");
   refreshMarkers();
 }
@@ -326,6 +332,13 @@ bool TopologyEditorTool::getMousePoint(rviz_common::ViewportMouseEvent & event, 
 
 int TopologyEditorTool::processMouseEvent(rviz_common::ViewportMouseEvent & event)
 {
+  // 滚轮缩放属于视图控制器，不属于区域或连接门编辑。
+  if (event.type == QEvent::Wheel) {
+    if (event.panel && event.panel->getViewController()) {
+      event.panel->getViewController()->handleMouseEvent(event);
+    }
+    return Render;
+  }
   geometry_msgs::msg::Point p;
   if (!getMousePoint(event, p)) {
     return Render;
@@ -771,7 +784,7 @@ geometry_msgs::msg::Point TopologyEditorTool::applySnap(
     check_vertex(connector.portal_end);
   }
 
-  // 顶点吸附优先级最高，保证相邻 region 真的共点。
+  // 顶点吸附优先级最高，保证相邻区域真的共点。
   if (has_vertex) {
     if (snap_type) {
       *snap_type = "vertex";

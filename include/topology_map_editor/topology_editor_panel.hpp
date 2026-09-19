@@ -12,6 +12,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <QPointer>
 
 #include <nav_msgs/msg/occupancy_grid.hpp>
 #include <rclcpp/rclcpp.hpp>
@@ -31,6 +32,7 @@ public:
   explicit TopologyEditorPanel(QWidget * parent = nullptr);
   ~TopologyEditorPanel() override = default;
   void onInitialize() override;
+  void raiseDock();
 
 private Q_SLOTS:
   void bindToolIfAvailable();
@@ -85,6 +87,8 @@ private:
   QString current_map_image_;
   QString current_topology_yaml_;
 };
+
+extern QPointer<TopologyEditorPanel> g_topology_editor_panel;
 
 }  // namespace topology_map_editor
 

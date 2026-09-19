@@ -2,11 +2,21 @@
   <class name="topology_map_editor/TopologyEditorPanel"
          type="topology_map_editor::TopologyEditorPanel"
          base_class_type="rviz_common::Panel">
-    <description>Panel for opening map/topology YAML files and saving topology maps.</description>
+    <description>拓扑区域语义控制面板</description>
   </class>
   <class name="topology_map_editor/TopologyEditorTool"
          type="topology_map_editor::TopologyEditorTool"
          base_class_type="rviz_common::Tool">
-    <description>Tool for drawing topology regions and portal connectors in RViz.</description>
+    <description>拓扑区域语义绘画工具</description>
+  </class>
+  <class name="topology_map_editor/TerrainEditorPanel"
+         type="topology_map_editor::TerrainEditorPanel"
+         base_class_type="rviz_common::Panel">
+    <description>地形语义控制面板</description>
+  </class>
+  <class name="topology_map_editor/TerrainEditorTool"
+         type="topology_map_editor::TerrainEditorTool"
+         base_class_type="rviz_common::Tool">
+    <description>地形语义绘画工具</description>
   </class>
 </library>

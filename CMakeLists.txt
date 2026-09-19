@@ -25,9 +25,14 @@ include_directories(include)
 add_library(${PROJECT_NAME} SHARED
   src/topology_editor_tool.cpp
   src/topology_editor_panel.cpp
+  src/terrain_editor_tool.cpp
+  src/terrain_editor_panel.cpp
+  src/terrain_map.cpp
   include/topology_map_editor/topology_types.hpp
   include/topology_map_editor/topology_editor_tool.hpp
   include/topology_map_editor/topology_editor_panel.hpp
+  include/topology_map_editor/terrain_editor_tool.hpp
+  include/topology_map_editor/terrain_editor_panel.hpp
 )
 
 target_link_libraries(${PROJECT_NAME}
@@ -58,12 +63,25 @@ install(DIRECTORY include/
   DESTINATION include/
 )
 
-install(FILES plugin_description.xml
+install(FILES plugin_description.xml LICENSE README.md
   DESTINATION share/${PROJECT_NAME}
 )
 
 install(DIRECTORY launch rviz resource
   DESTINATION share/${PROJECT_NAME}
 )
+
+if(BUILD_TESTING)
+  enable_testing()
+  add_executable(terrain_map_test test/terrain_map_test.cpp)
+  target_link_libraries(terrain_map_test ${PROJECT_NAME})
+  ament_target_dependencies(terrain_map_test nav_msgs)
+  add_test(NAME terrain_map_test COMMAND terrain_map_test)
+  add_executable(terrain_plugin_test test/terrain_plugin_test.cpp)
+  target_link_libraries(terrain_plugin_test ${PROJECT_NAME})
+  ament_target_dependencies(terrain_plugin_test rclcpp rviz_common pluginlib nav_msgs visualization_msgs)
+  add_test(NAME terrain_plugin_test COMMAND terrain_plugin_test)
+  set_tests_properties(terrain_plugin_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+endif()
 
 ament_package()
