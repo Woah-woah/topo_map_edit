@@ -21,6 +21,12 @@
 
 namespace topology_map_editor
 {
+namespace
+{
+// 已写入地形和 Shift 直线预览采用同一透明度，避免提交直线时颜色突变。
+constexpr float kTerrainOverlayAlpha = 0.7F;
+}  // namespace
+
 QPointer<TerrainEditorTool> g_terrain_editor_tool;
 
 TerrainEditorTool::TerrainEditorTool() = default;
@@ -39,6 +45,12 @@ TerrainEditorTool::~TerrainEditorTool()
       marker.action = visualization_msgs::msg::Marker::DELETE;
       array.markers.push_back(marker);
     }
+    visualization_msgs::msg::Marker preview_marker;
+    preview_marker.header.frame_id = terrain_.frame_id_;
+    preview_marker.ns = "terrain_line_preview";
+    preview_marker.id = 0;
+    preview_marker.action = visualization_msgs::msg::Marker::DELETE;
+    array.markers.push_back(preview_marker);
     marker_pub_->publish(array);
   }
   if (node_) {executor_.remove_node(node_);}
@@ -278,7 +290,7 @@ void TerrainEditorTool::publishLinePreview(int start_x, int start_y, int end_x, 
     marker.color.b = 1.0;
   }
 
-  marker.color.a = 0.8;
+  marker.color.a = kTerrainOverlayAlpha;
   marker.frame_locked = true;
 
   geometry_msgs::msg::Point start;
@@ -331,7 +343,7 @@ void TerrainEditorTool::refreshOverlay()
     marker.scale.z = 0.002;
     marker.color.r = value == TerrainMap::SLOPE ? 1.0 : 0.0;
     marker.color.b = value == TerrainMap::TUNNEL ? 1.0 : 0.0;
-    marker.color.a = 0.4;
+    marker.color.a = kTerrainOverlayAlpha;
     marker.frame_locked = true;
     for (size_t i = 0; i < terrain_.terrain_grid_.size(); ++i) {
       if (terrain_.terrain_grid_[i] != value) {continue;}

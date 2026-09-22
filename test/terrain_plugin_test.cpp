@@ -7,6 +7,7 @@
 #include <QMainWindow>
 #include <QShortcut>
 #include <QWheelEvent>
+#include <cmath>
 #include <rviz_common/render_panel.hpp>
 #include <rviz_common/viewport_mouse_event.hpp>
 #include <pluginlib/class_loader.hpp>
@@ -87,8 +88,9 @@ int main(int argc, char ** argv)
     const auto & blue = overlay->markers[1];
     const auto & preview = overlay->markers[2];
     check(red.points.size() == 1 && blue.points.size() == 1, "Late subscriber overlay");
-    check(red.color.r == 1 && blue.color.b == 1 && red.color.a > 0.3 &&
-      red.color.a < 0.5, "Overlay colors");
+    check(red.color.r == 1 && blue.color.b == 1 &&
+      std::abs(red.color.a - 0.7F) < 1e-6F &&
+      std::abs(blue.color.a - 0.7F) < 1e-6F, "Overlay colors");
     check(red.points[0].x == 0.25 && blue.points[0].y == 0.75 &&
       red.pose.position.z == 0.01, "Overlay cell centers");
     check(preview.ns == "terrain_line_preview" &&
