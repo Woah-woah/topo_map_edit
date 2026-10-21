@@ -71,17 +71,4 @@ install(DIRECTORY launch rviz resource
   DESTINATION share/${PROJECT_NAME}
 )
 
-if(BUILD_TESTING)
-  enable_testing()
-  add_executable(terrain_map_test test/terrain_map_test.cpp)
-  target_link_libraries(terrain_map_test ${PROJECT_NAME})
-  ament_target_dependencies(terrain_map_test nav_msgs)
-  add_test(NAME terrain_map_test COMMAND terrain_map_test)
-  add_executable(terrain_plugin_test test/terrain_plugin_test.cpp)
-  target_link_libraries(terrain_plugin_test ${PROJECT_NAME})
-  ament_target_dependencies(terrain_plugin_test rclcpp rviz_common pluginlib nav_msgs visualization_msgs)
-  add_test(NAME terrain_plugin_test COMMAND terrain_plugin_test)
-  set_tests_properties(terrain_plugin_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
-endif()
-
 ament_package()

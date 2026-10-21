@@ -324,6 +324,7 @@ bool TopologyEditorPanel::loadTopologyFile(const QString & yaml_file)
         c.from = cnode["from"] ? cnode["from"].as<std::string>() : "";
         c.to = cnode["to"] ? cnode["to"].as<std::string>() : "";
         c.mode = cnode["mode"] ? cnode["mode"].as<std::string>() : "two_way";
+        c.action = cnode["action"] ? cnode["action"].as<std::string>() : "down";
         c.cost = cnode["cost"] ? cnode["cost"].as<double>() : 1.0;
         if (cnode["portal"]) {
           auto start = cnode["portal"]["start"];
@@ -404,6 +405,7 @@ bool TopologyEditorPanel::saveTopologyFile(const QString & yaml_file)
       out << YAML::Key << "from" << YAML::Value << c.from;
       out << YAML::Key << "to" << YAML::Value << c.to;
       out << YAML::Key << "mode" << YAML::Value << c.mode;
+      out << YAML::Key << "action" << YAML::Value << c.action;
       out << YAML::Key << "portal" << YAML::Value << YAML::BeginMap;
       out << YAML::Key << "start" << YAML::Value << YAML::Flow << YAML::BeginMap << YAML::Key << "x" << YAML::Value << c.portal_start.x << YAML::Key << "y" << YAML::Value << c.portal_start.y << YAML::EndMap;
       out << YAML::Key << "end" << YAML::Value << YAML::Flow << YAML::BeginMap << YAML::Key << "x" << YAML::Value << c.portal_end.x << YAML::Key << "y" << YAML::Value << c.portal_end.y << YAML::EndMap;
@@ -578,6 +580,10 @@ void TopologyEditorPanel::onConnectorPortalDrawn(geometry_msgs::msg::Point start
   auto * mode_box = new QComboBox();
   mode_box->addItem("双向", "two_way");
   mode_box->addItem("单向", "one_way");
+  auto * action_box = new QComboBox();
+  action_box->addItem("down", "down");
+  action_box->addItem("step", "step");
+  action_box->addItem("none", "none");
   auto * cost_spin = new QDoubleSpinBox();
   cost_spin->setRange(0.001, 100000.0);
   cost_spin->setDecimals(3);
@@ -593,6 +599,7 @@ void TopologyEditorPanel::onConnectorPortalDrawn(geometry_msgs::msg::Point start
   layout->addRow("起始区域", from_box);
   layout->addRow("目标区域", to_box);
   layout->addRow("通行模式", mode_box);
+  layout->addRow("动作", action_box);
   layout->addRow("代价", cost_spin);
   layout->addRow("自动判断", inferred_label);
   auto * buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -619,6 +626,7 @@ void TopologyEditorPanel::onConnectorPortalDrawn(geometry_msgs::msg::Point start
   c.from = from_box->currentData().toString().toStdString();
   c.to = to_box->currentData().toString().toStdString();
   c.mode = mode_box->currentData().toString().toStdString();
+  c.action = action_box->currentData().toString().toStdString();
   c.cost = cost_spin->value();
   c.portal_start = start;
   c.portal_end = end;

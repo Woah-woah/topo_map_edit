@@ -21,6 +21,7 @@ struct Connector
   std::string from;
   std::string to;
   std::string mode{"two_way"};
+  std::string action{"down"};
   double cost{1.0};
   geometry_msgs::msg::Point portal_start;
   geometry_msgs::msg::Point portal_end;
