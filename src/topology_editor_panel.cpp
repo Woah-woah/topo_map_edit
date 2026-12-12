@@ -115,6 +115,13 @@ void TopologyEditorPanel::setupUi()
   action_layout->addWidget(cancel_btn);
   action_layout->addWidget(clear_btn);
   main->addWidget(action_group);
+  auto * delete_btn = new QPushButton("删除选中 (Delete)");
+  main->addWidget(delete_btn);
+  connect(delete_btn, &QPushButton::clicked, this, [this]() {
+    if (!tool_) {bindToolIfAvailable();}
+    if (tool_) {tool_->deleteSelected();}
+    else {status_label_->setText("工具尚未绑定，无法删除。");}
+  });
 
   counts_label_ = new QLabel("区域：0 | 连接门：0");
   status_label_ = new QLabel("尚未绑定工具，请先在 RViz 中添加或选中 topology_map_editor/TopologyEditorTool。");
@@ -187,7 +194,9 @@ void TopologyEditorPanel::openMapYaml()
 {
   QSettings settings("topology_map_editor", "file_dialogs");
   const QString file = QFileDialog::getOpenFileName(
-    this, "打开 Nav2 map.yaml", settings.value("map_yaml").toString(), "YAML (*.yaml *.yml)");
+    this, "打开 Nav2 map.yaml",
+    settings.value("map_yaml", "/home/sb/nav2027_origin/src/bringup/map/").toString(),
+    "YAML (*.yaml *.yml)");
   if (file.isEmpty()) {return;}
   if (loadMapYamlFile(file)) {
     settings.setValue("map_yaml", QFileInfo(file).absoluteFilePath());
@@ -279,7 +288,9 @@ void TopologyEditorPanel::openTopologyYaml()
 {
   QSettings settings("topology_map_editor", "file_dialogs");
   const QString file = QFileDialog::getOpenFileName(
-    this, "打开 topology.yaml", settings.value("topology_yaml").toString(), "YAML (*.yaml *.yml)");
+    this, "打开 topology.yaml",
+    settings.value("topology_yaml", "/home/sb/nav2027_origin/src/navigation/topology_global_planner/config/").toString(),
+    "YAML (*.yaml *.yml)");
   if (file.isEmpty()) {return;}
   if (loadTopologyFile(file)) {
     settings.setValue("topology_yaml", QFileInfo(file).absoluteFilePath());
@@ -550,7 +561,7 @@ void TopologyEditorPanel::onConnectorPortalDrawn(geometry_msgs::msg::Point start
   const std::string auto_from = tool_->regionIdAtPoint(start);
   const std::string auto_to = tool_->regionIdAtPoint(end);
 
-  auto * id_edit = new QLineEdit(QString("C%1").arg(tool_->connectors().size() + 1));
+  auto * id_edit = new QLineEdit(QString::fromStdString(tool_->nextConnectorId()));
   auto * from_box = new QComboBox();
   auto * to_box = new QComboBox();
   from_box->addItem("未选择", "");

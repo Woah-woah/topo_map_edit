@@ -9,6 +9,8 @@
 #include <sstream>
 
 #include <QEvent>
+#include <QApplication>
+#include <QMessageBox>
 #include <QKeyEvent>
 #include <rviz_common/render_panel.hpp>
 #include <rviz_common/view_controller.hpp>
@@ -432,15 +434,24 @@ void TopologyEditorTool::undo()
     current_connector_points_.pop_back();
     emit statusText("已撤销：删除连接门起点。");
   } else if (!history_.empty()) {
-    const auto last = history_.back();
+    auto last = std::move(history_.back());
     history_.pop_back();
-    if (last == ActionType::Connector && !connectors_.empty()) {
+    if (last.type == ActionType::Connector && !connectors_.empty()) {
       connectors_.pop_back();
       emit statusText("已撤销：删除最后一个连接门。");
-    } else if (last == ActionType::Region && !regions_.empty()) {
+    } else if (last.type == ActionType::Region && !regions_.empty()) {
       regions_.pop_back();
       emit statusText("已撤销：删除最后一个区域。");
+    } else if (last.type == ActionType::Delete) {
+      if (last.region_index >= 0) {
+        regions_.insert(regions_.begin() + last.region_index, std::move(last.region));
+      }
+      for (auto & item : last.connectors) {
+        connectors_.insert(connectors_.begin() + item.first, std::move(item.second));
+      }
+      emit statusText("已撤销删除。");
     }
+    selected_region_ = selected_connector_ = -1;
     clearVertexSelection();
     dragging_vertex_ = false;
     emit topologyChanged();
@@ -491,7 +502,7 @@ void TopologyEditorTool::finishRegion()
   region.name = region.id;
   region.polygon = current_region_points_;
   regions_.push_back(region);
-  history_.push_back(ActionType::Region);
+  history_.emplace_back(ActionType::Region);
   current_region_points_.clear();
   selected_region_ = static_cast<int>(regions_.size()) - 1;
   selected_connector_ = -1;
@@ -535,7 +546,7 @@ void TopologyEditorTool::setTopology(const std::vector<Region> & regions, const 
 void TopologyEditorTool::addRegion(const Region & region)
 {
   regions_.push_back(region);
-  history_.push_back(ActionType::Region);
+  history_.emplace_back(ActionType::Region);
   emit topologyChanged();
   refreshMarkers();
 }
@@ -543,7 +554,7 @@ void TopologyEditorTool::addRegion(const Region & region)
 void TopologyEditorTool::addConnector(const Connector & connector)
 {
   connectors_.push_back(connector);
-  history_.push_back(ActionType::Connector);
+  history_.emplace_back(ActionType::Connector);
   selected_connector_ = static_cast<int>(connectors_.size()) - 1;
   selected_region_ = -1;
   clearVertexSelection();
@@ -584,6 +595,66 @@ std::string TopologyEditorTool::regionIdAtPoint(const geometry_msgs::msg::Point 
     return "";
   }
   return regions_[index].id;
+}
+
+int TopologyEditorTool::processKeyEvent(QKeyEvent * event, rviz_common::RenderPanel * panel)
+{
+  if (event->key() == Qt::Key_Delete && event->modifiers() == Qt::NoModifier) {
+    if (event->type() == QEvent::KeyPress && !event->isAutoRepeat()) {
+      deleteSelected();
+    }
+    return Render;
+  }
+  return rviz_common::Tool::processKeyEvent(event, panel);
+}
+
+void TopologyEditorTool::deleteSelected()
+{
+  if (dragging_vertex_ || !current_region_points_.empty() || !current_connector_points_.empty()) {
+    emit statusText("请先结束拖动或绘制，再删除选中对象。");
+    return;
+  }
+
+  Action action(ActionType::Delete);
+  QString target;
+  if (selected_connector_ >= 0 && selected_connector_ < static_cast<int>(connectors_.size())) {
+    const auto & c = connectors_[selected_connector_];
+    action.connectors.emplace_back(selected_connector_, c);
+    target = "连接门 " + QString::fromStdString(c.id);
+  } else if (selected_region_ >= 0 && selected_region_ < static_cast<int>(regions_.size())) {
+    action.region_index = selected_region_;
+    action.region = regions_[selected_region_];
+    target = "区域 " + QString::fromStdString(action.region.id);
+    for (size_t i = 0; i < connectors_.size(); ++i) {
+      const auto & c = connectors_[i];
+      if (c.from == action.region.id || c.to == action.region.id) {
+        action.connectors.emplace_back(i, c);
+      }
+    }
+    if (!action.connectors.empty() && QMessageBox::question(
+        QApplication::activeWindow(), "删除区域",
+        QString("删除 %1 将同时删除 %2 个关联连接门，是否继续？")
+        .arg(target).arg(action.connectors.size()),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+    {
+      return;
+    }
+    regions_.erase(regions_.begin() + selected_region_);
+  } else {
+    emit statusText("请先在选择模式下点击区域或连接门。");
+    return;
+  }
+
+  // Erase backwards so the original indices remain valid for undo.
+  for (auto it = action.connectors.rbegin(); it != action.connectors.rend(); ++it) {
+    connectors_.erase(connectors_.begin() + it->first);
+  }
+  history_.push_back(std::move(action));
+  selected_region_ = selected_connector_ = -1;
+  clearVertexSelection();
+  emit topologyChanged();
+  refreshMarkers();
+  emit statusText("已删除" + target + "，可按 Ctrl+Z 撤销。");
 }
 
 void TopologyEditorTool::deleteLast()

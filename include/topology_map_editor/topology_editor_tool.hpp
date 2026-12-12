@@ -2,6 +2,7 @@
 #define TOPOLOGY_MAP_EDITOR__TOPOLOGY_EDITOR_TOOL_HPP_
 
 #include <memory>
+#include <utility>
 #include <string>
 #include <thread>
 #include <vector>
@@ -55,6 +56,9 @@ public:
   void addRegion(const Region & region);
   void addConnector(const Connector & connector);
   void deleteLast();
+  void deleteSelected();
+  int processKeyEvent(QKeyEvent * event, rviz_common::RenderPanel * panel) override;
+  std::string nextConnectorId() const;
   void refreshMarkers();
   std::string regionIdAtPoint(const geometry_msgs::msg::Point & p) const;
 
@@ -65,12 +69,20 @@ Q_SIGNALS:
   void statusText(QString text);
 
 private:
-  enum class ActionType { Region, Connector };
+  enum class ActionType { Region, Connector, Delete };
+  struct Action
+  {
+    explicit Action(ActionType kind) : type(kind) {}
+    ActionType type;
+    int region_index{-1};
+    Region region;
+    std::vector<std::pair<size_t, Connector>> connectors;
+  };
   enum class DragTarget { None, RegionVertex, ConnectorEndpoint };
 
   bool getMousePoint(rviz_common::ViewportMouseEvent & event, geometry_msgs::msg::Point & out) const;
   std::string nextRegionId() const;
-  std::string nextConnectorId() const;
+
   geometry_msgs::msg::Point centroid(const std::vector<geometry_msgs::msg::Point> & points) const;
   bool pointInPolygon(const std::vector<geometry_msgs::msg::Point> & polygon, const geometry_msgs::msg::Point & p) const;
   int nearestRegionIndex(const geometry_msgs::msg::Point & p) const;
@@ -105,7 +117,7 @@ private:
   EditMode mode_{EditMode::Select};
   std::vector<Region> regions_;
   std::vector<Connector> connectors_;
-  std::vector<ActionType> history_;
+  std::vector<Action> history_;
 
   std::vector<geometry_msgs::msg::Point> current_region_points_;
   std::vector<geometry_msgs::msg::Point> current_connector_points_;
